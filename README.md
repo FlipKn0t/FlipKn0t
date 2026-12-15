@@ -102,6 +102,24 @@ CI runs the tests and compiles the iOS app for the simulator on a macOS runner.
 - [Open-Meteo](https://open-meteo.com/): forecast and place search (free, no key)
 - [NOAA SWPC](https://www.swpc.noaa.gov/): planetary K-index, for GPS reliability
 
+## Visualizer
+
+[`visualizer/`](visualizer/) is a separate home-screen web app: a full-screen music
+visualizer with three styles (Bars, Ring, Wave) and five color sets. Tap the screen to show
+or hide the controls.
+
+It listens through the microphone. iOS doesn't let any app or widget read the sound that
+other apps play, so the mic is the only way it can react to music on the phone's speakers
+or on any Bluetooth speaker. Audio stays on the device: nothing is recorded or sent.
+
+- Open `…/visualizer/` in Safari, tap **Start** and allow the microphone. Then use
+  Share → **Add to Home Screen** to get an app icon.
+- It keeps the screen on while it's open. Volume levels are adjusted automatically, so loud
+  and quiet music both fill the screen.
+- If your Bluetooth speaker has its own microphone (for calls), iOS may switch it to call
+  mode while the mic is in use, which lowers the sound quality. Speakers without a mic, and
+  the phone's own speakers, aren't affected.
+
 ## Trademarks
 
 Flight Check is an independent project. It is not affiliated with, endorsed by, or sponsored

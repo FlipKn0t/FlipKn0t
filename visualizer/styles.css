@@ -1,0 +1,148 @@
+:root {
+  --bg: #05060a;
+  --ink: #f4f5fa;
+  --dim: rgba(244, 245, 250, 0.62);
+  --glass: rgba(28, 30, 40, 0.72);
+  --accent: #7c6cff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+}
+
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* Quiet-room hint */
+.hint {
+  position: fixed;
+  left: 0; right: 0;
+  top: calc(env(safe-area-inset-top) + 28px);
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--dim);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.hint.show { opacity: 1; }
+
+/* Bottom controls */
+.controls {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  transition: opacity 0.35s, transform 0.35s;
+}
+.controls.away { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+.controls[hidden] { display: none; }
+
+.modes { display: flex; gap: 2px; }
+.modes button {
+  min-width: 72px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dim);
+  transition: background 0.2s, color 0.2s;
+}
+.modes button[aria-checked="true"] { background: rgba(255, 255, 255, 0.16); color: var(--ink); }
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.swatch span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: var(--swatch, conic-gradient(#36e0c8, #7c6cff, #c35bff, #36e0c8));
+}
+
+/* Start screen */
+.start {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 28px calc(env(safe-area-inset-bottom) + 32px);
+  text-align: center;
+  background: radial-gradient(120% 70% at 50% 110%, #1b1440 0%, var(--bg) 60%);
+  transition: opacity 0.4s;
+}
+.start.gone { opacity: 0; pointer-events: none; }
+.start h1 { margin: 6px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.start p { margin: 0; max-width: 320px; font-size: 17px; line-height: 1.4; color: var(--dim); }
+.start .fine { font-size: 13px; }
+.start .go {
+  margin: 14px 0 4px;
+  width: min(280px, 100%);
+  height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #36e0c8, #7c6cff);
+  color: #0a0820;
+  font-size: 17px;
+  font-weight: 700;
+}
+.start .go:active { transform: scale(0.98); }
+.start .go:disabled { opacity: 0.6; }
+
+.start-art { display: flex; align-items: flex-end; gap: 6px; height: 72px; }
+.start-art i {
+  width: 10px;
+  border-radius: 5px;
+  background: linear-gradient(#7c6cff, #36e0c8);
+  animation: bob 1.2s ease-in-out infinite alternate;
+}
+.start-art i:nth-child(1) { height: 30%; animation-delay: -0.2s; }
+.start-art i:nth-child(2) { height: 65%; animation-delay: -0.5s; }
+.start-art i:nth-child(3) { height: 45%; animation-delay: -0.9s; }
+.start-art i:nth-child(4) { height: 100%; animation-delay: -0.1s; }
+.start-art i:nth-child(5) { height: 55%; animation-delay: -0.7s; }
+.start-art i:nth-child(6) { height: 80%; animation-delay: -0.3s; }
+.start-art i:nth-child(7) { height: 35%; animation-delay: -1s; }
+@keyframes bob { from { transform: scaleY(0.45); } to { transform: scaleY(1); } }
+.start-art i { transform-origin: bottom; }
+
+@media (prefers-reduced-motion: reduce) {
+  .start-art i { animation: none; }
+}

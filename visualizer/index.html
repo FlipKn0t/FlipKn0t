@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Visualizer</title>
+  <meta name="description" content="A live music visualizer that listens through your phone's microphone, so it works with any speaker.">
+  <meta name="theme-color" content="#05060a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Visualizer">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="Music visualization"></canvas>
+
+  <p class="hint" id="hint" aria-live="polite">Play some music</p>
+
+  <nav class="controls" id="controls" hidden>
+    <div class="modes" role="radiogroup" aria-label="Style">
+      <button role="radio" data-mode="bars">Bars</button>
+      <button role="radio" data-mode="ring">Ring</button>
+      <button role="radio" data-mode="wave">Wave</button>
+    </div>
+    <button class="swatch" id="paletteBtn" aria-label="Change colors"><span></span></button>
+  </nav>
+
+  <section class="start" id="start">
+    <div class="start-art" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <h1>Visualizer</h1>
+    <p id="startText">Moves with whatever you're playing, on the phone's speakers or any Bluetooth speaker.</p>
+    <button class="go" id="goBtn">Start</button>
+    <p class="fine" id="startFine">It listens through the microphone. Nothing is recorded or sent anywhere.</p>
+  </section>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>
