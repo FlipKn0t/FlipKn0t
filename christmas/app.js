@@ -16,7 +16,7 @@ const modeBtns = [...document.querySelectorAll('[data-mode]')];
 const MODES = ['lights', 'tree', 'flake'];
 let mode = MODES.includes(localStorage.getItem('xmas-mode')) ? localStorage.getItem('xmas-mode') : 'lights';
 
-const C = { red: '#ff3b3b', green: '#2fd66b', gold: '#ffc83d', blue: '#4aa8ff', white: '#fff3d6' };
+const C = { red: '#ff3b3b', orange: '#ff8a1f', green: '#2fd66b', gold: '#ffc83d', blue: '#4aa8ff', white: '#fff3d6' };
 const BULBS = ['red', 'gold', 'green', 'blue'];
 
 // ---------- Audio ----------
@@ -236,36 +236,63 @@ function glow(key, x, y, size, alpha) {
   g.globalCompositeOperation = 'source-over';
 }
 
-// --- Lights: two strings of bulbs; each bulb is one slice of the sound.
-function drawLights() {
+// --- Lights: two strings of C9 bulbs (modelled and rendered in Blender, see blender/bulbs.py);
+// each bulb is one slice of the sound.
+const BULB_SET = ['red', 'orange', 'gold', 'green', 'blue'];
+const bulbImg = {};
+for (const c of BULB_SET) {
+  for (const st of ['on', 'off']) {
+    const im = new Image();
+    im.src = `bulbs/${c}-${st}.png`;
+    bulbImg[`${c}-${st}`] = im;
+  }
+}
+const BULB_ASPECT = 120 / 264;   // sprite width / height
+const GLASS_CENTRE = 0.615;      // where the glass is widest, as a share of the sprite height
+
+function drawWire(wy) {
+  // Two dark green strands twisted around each other, like real light-string wire.
+  const len = W, steps = Math.ceil(len / 6);
+  for (const [phase, col] of [[0, '#0a2414'], [Math.PI, '#143a22']]) {
+    g.strokeStyle = col; g.lineWidth = 2.2 * S;
+    g.beginPath();
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps, x = u * W;
+      const y = wy(u) + Math.sin(x / (7 * S) + phase) * 1.3 * S;
+      k ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+  }
+}
+
+function drawLights(t) {
   const per = W < 900 ? 16 : 24;
-  const strands = [{ y: 0.2, sag: 0.11 }, { y: 0.47, sag: 0.13 }];
+  const sh = 66 * S, sw = sh * BULB_ASPECT;
+  const strands = [{ y: 0.2, sag: 0.11 }, { y: 0.5, sag: 0.13 }];
   strands.forEach((st, s) => {
     const y0 = H * st.y, sag = H * st.sag;
     const wy = (u) => y0 + sag * 4 * u * (1 - u);
-    g.strokeStyle = '#0d2a18'; g.lineWidth = 2.5 * S;
-    g.beginPath();
-    for (let k = 0; k <= 60; k++) { const u = k / 60; k ? g.lineTo(u * W, wy(u)) : g.moveTo(0, wy(0)); }
-    g.stroke();
+    drawWire(wy);
     for (let j = 0; j < per; j++) {
       const u = (j + 0.5) / per;
       const x = u * W, y = wy(u);
       // Scatter low, middle and high notes along both strings so all of it twinkles.
       const slot = ((s * per + j) * 29) % (2 * per);
       const lv = level[Math.floor(slot / (2 * per) * BANDS)];
-      const key = BULBS[(j + s * 2) % 4];
-      const r = 9 * S;
-      const by = y + 10 * S + r * 1.3;
-      glow(key, x, by, (70 + lv * 190) * S, 0.12 + lv * 1.1);
-      // cap
-      g.fillStyle = '#3a4a3a'; g.fillRect(x - 4 * S, y, 8 * S, 9 * S);
-      // bulb: dim glass, then the lit color on top
-      g.fillStyle = C[key]; g.globalAlpha = 0.3;
-      g.beginPath(); g.ellipse(x, by, r, r * 1.4, 0, 0, 6.283); g.fill();
-      g.globalAlpha = 0.25 + lv * 0.75; g.fill();
-      g.globalAlpha = 0.5 + lv * 0.5; g.fillStyle = '#fff';
-      g.beginPath(); g.ellipse(x - r * 0.3, by - r * 0.5, r * 0.25, r * 0.45, 0, 0, 6.283); g.fill();
-      g.globalAlpha = 1;
+      const key = BULB_SET[(j + s * 3) % BULB_SET.length];
+      const on = bulbImg[key + '-on'], off = bulbImg[key + '-off'];
+      // Each bulb hangs at its own slight angle and sways a little with the music.
+      const slope = Math.atan(sag * 4 * (1 - 2 * u) / W);
+      const jitter = (((s * per + j) * 7919) % 13 - 6) * 0.03;
+      const ang = slope * 0.6 + jitter + Math.sin(t * 0.9 + j * 1.7 + s) * (0.015 + energy * 0.05);
+      const gx = x - Math.sin(ang) * sh * GLASS_CENTRE, gy = y + Math.cos(ang) * sh * GLASS_CENTRE;
+      glow(key, gx, gy, (60 + lv * 200) * S, 0.08 + lv * 0.95);
+      if (!off.complete || !on.complete) continue;
+      g.save();
+      g.translate(x, y); g.rotate(ang);
+      g.drawImage(off, -sw / 2, -1, sw, sh);
+      if (lv > 0.01) { g.globalAlpha = Math.min(1, lv * 1.25); g.drawImage(on, -sw / 2, -1, sw, sh); }
+      g.restore();
     }
   });
 }
@@ -361,7 +388,7 @@ function frame(now) {
   drawSky(t);
   if (mode === 'flake') { drawFlake(dt); drawGround(); }
   else if (mode === 'tree') { drawGround(); drawTree(t); }
-  else { drawGround(); drawLights(); }
+  else drawLights(t); // no snowy ground here: the lights hang in the open sky
   drawSnow(dt, t);
   requestAnimationFrame(frame);
 }

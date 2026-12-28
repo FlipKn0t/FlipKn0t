@@ -131,6 +131,11 @@ beat) and **Snowflake**. Snow falls faster as the music gets louder.
   tab audio*, or pick *Entire screen* and turn on *Also share system audio* (Chrome or Edge on
   Windows). Sharing a single tab works in Chrome and Edge on any system.
 - **Use microphone** hears any speaker in the room, and works in every browser.
+- The bulbs in **Lights** are C9 bulbs modelled and rendered in Blender by
+  [`christmas/blender/bulbs.py`](christmas/blender/bulbs.py), which writes a lit and an unlit
+  image per color into `christmas/bulbs/`. To change them, edit the script and run
+  `pip install bpy && python christmas/blender/bulbs.py` (Python 3.13), or
+  `blender -b -P christmas/blender/bulbs.py`.
 - Keys: `1` `2` `3` switch scenes, `F` or a double-click toggles full screen. The controls
   and the cursor hide when the mouse is still.
 
