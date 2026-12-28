@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Visualizer</title>
+  <meta name="description" content="A Christmas music visualizer for your browser: lights, a tree and a snowflake that move with your music.">
+  <meta name="theme-color" content="#0a1030">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="Music visualization"></canvas>
+
+  <p class="hint" id="hint" aria-live="polite">Play some music</p>
+
+  <nav class="controls" id="controls" hidden>
+    <div class="modes" role="radiogroup" aria-label="Scene">
+      <button role="radio" data-mode="lights" title="Lights (1)">Lights</button>
+      <button role="radio" data-mode="tree" title="Tree (2)">Tree</button>
+      <button role="radio" data-mode="flake" title="Snowflake (3)">Snowflake</button>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="icon-btn" id="sourceBtn" title="Change sound source">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      <span id="sourceName">This computer</span>
+    </button>
+    <button class="icon-btn square" id="fsBtn" title="Full screen (F)" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </nav>
+
+  <section class="start" id="start">
+    <div class="card">
+      <h1>Christmas Visualizer</h1>
+      <p id="startText">Twinkling lights, a tree and a snowflake that dance to whatever you're playing.</p>
+      <div class="choices">
+        <button class="go" id="systemBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          Listen to this computer
+        </button>
+        <button class="go alt" id="micBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          Use microphone
+        </button>
+      </div>
+      <p class="fine" id="startFine">
+        <b>This computer:</b> your browser asks what to share. Pick the tab that's playing music and turn on
+        <i>Also share tab audio</i>, or pick <i>Entire screen</i> and turn on <i>Also share system audio</i> (Windows).
+        <br><b>Microphone:</b> hears any speaker in the room.
+        <br>Nothing is recorded or sent anywhere.
+      </p>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

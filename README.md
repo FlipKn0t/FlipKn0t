@@ -120,6 +120,20 @@ or on any Bluetooth speaker. Audio stays on the device: nothing is recorded or s
   mode while the mic is in use, which lowers the sound quality. Speakers without a mic, and
   the phone's own speakers, aren't affected.
 
+## Christmas Visualizer (desktop browser)
+
+[`christmas/`](christmas/) is a Christmas version for a computer's browser, with three scenes:
+**Lights** (two strings of bulbs), **Tree** (layers of branches and a star that flashes on the
+beat) and **Snowflake**. Snow falls faster as the music gets louder.
+
+- **Listen to this computer** picks up the sound the computer is playing, with no microphone.
+  The browser asks what to share: pick the tab that's playing music and turn on *Also share
+  tab audio*, or pick *Entire screen* and turn on *Also share system audio* (Chrome or Edge on
+  Windows). Sharing a single tab works in Chrome and Edge on any system.
+- **Use microphone** hears any speaker in the room, and works in every browser.
+- Keys: `1` `2` `3` switch scenes, `F` or a double-click toggles full screen. The controls
+  and the cursor hide when the mouse is still.
+
 ## Trademarks
 
 Flight Check is an independent project. It is not affiliated with, endorsed by, or sponsored
