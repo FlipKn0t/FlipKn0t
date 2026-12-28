@@ -243,7 +243,7 @@ const bulbImg = {};
 for (const c of BULB_SET) {
   for (const st of ['on', 'off']) {
     const im = new Image();
-    im.src = `bulbs/${c}-${st}.png`;
+    im.src = `bulbs/${c}-${st}.png?v=4`;
     bulbImg[`${c}-${st}`] = im;
   }
 }
@@ -297,86 +297,121 @@ function drawLights(t) {
   });
 }
 
-// --- Tree: each layer of branches is a slice of the sound, bass at the bottom.
+// Pictures rendered in Blender (see blender/). VER changes with each release so browsers
+// fetch new ones instead of reusing cached copies.
+const VER = 4;
+function picture(src) {
+  const im = new Image();
+  im.src = `${src}?v=${VER}`;
+  return im;
+}
+const ready = (im) => im && im.complete && im.naturalWidth > 0;
+
+// --- Tree: a fir modelled in Blender, rendered one tier at a time (blender/tree.py).
+// Each tier widens with its slice of the sound (bass at the bottom), mini lights twinkle,
+// baubles shimmer and swing, and the star flares on the beat.
+let tree = null;
+fetch(`tree/tree.json?v=${VER}`).then((r) => r.json()).then((j) => {
+  j.layerImg = j.layers.map((_, k) => picture(`tree/layer-${k}.png`));
+  j.trunkImg = picture('tree/trunk.png');
+  j.starImg = picture('tree/star.png');
+  j.baubleImg = Object.fromEntries(j.baubleColors.map((c) => [c, picture(`tree/bauble-${c}.png`)]));
+  tree = j;
+}).catch(() => {});
+const BAUBLE_GLOW = { red: 'red', gold: 'gold', blue: 'blue', silver: 'white', green: 'green' };
+
 function drawTree(t) {
-  const cx = W / 2, yb = H * 0.84, yt = H * 0.2;
-  const tiers = 16, step = (yb - yt) / tiers, thick = step * 0.74;
-  const maxHalf = Math.min(W * 0.3, (yb - yt) * 0.48);
-  g.fillStyle = '#5a3a22';
-  g.fillRect(cx - 18 * S, yb - step * 0.2, 36 * S, groundY(cx) - yb + step * 0.4);
-  for (let k = 0; k < tiers; k++) {
-    const y = yb - (k + 0.5) * step;
-    const lv = band(k / tiers * 0.9, (k + 1) / tiers * 0.9);
-    const half = (14 * S + maxHalf * (1 - k / tiers)) * (0.45 + 0.55 * lv);
-    g.fillStyle = `hsl(${140 + lv * 8}, ${55 + lv * 20}%, ${18 + lv * 22}%)`;
-    g.beginPath();
-    if (g.roundRect) g.roundRect(cx - half, y - thick / 2, half * 2, thick, thick / 2); else g.rect(cx - half, y - thick / 2, half * 2, thick);
-    g.fill();
-    // ornaments at both ends
-    for (const side of [-1, 1]) {
-      const key = BULBS[(k * 2 + (side > 0 ? 1 : 0)) % 4];
-      const ox = cx + side * (half - thick * 0.15), r = thick * 0.42;
-      glow(key, ox, y, (30 + lv * 110) * S, lv * 0.9);
-      g.fillStyle = C[key]; g.globalAlpha = 0.55 + lv * 0.45;
-      g.beginPath(); g.arc(ox, y, r, 0, 6.283); g.fill();
-      g.globalAlpha = 1;
-    }
+  if (!tree || !tree.layerImg.every(ready) || !ready(tree.trunkImg)) return;
+  const T = tree.layers.length;
+  const top = tree.star.y, k = (H * 0.76) / (tree.baseY - top);
+  const cx = W / 2, by = groundY(cx) + H * 0.012;
+  const X = (fx, sx = 1) => cx + (fx - tree.axisX) * k * sx;
+  const Y = (fy) => by + (fy - tree.baseY) * k;
+  const tierLv = Array.from({ length: T }, (_, i) => band(i / T * 0.9, (i + 1) / T * 0.9));
+  const tierSx = tierLv.map((lv) => 0.93 + 0.14 * lv);
+
+  const tr = tree.trunk;
+  g.drawImage(tree.trunkImg, X(tr.x), Y(tr.y), tr.w * k, tr.h * k);
+  tree.layers.forEach((r, i) => {
+    g.drawImage(tree.layerImg[i], X(r.x, tierSx[i]), Y(r.y), r.w * k * tierSx[i], r.h * k);
+  });
+
+  // Mini lights: warm white and gold, each on its own slice of the sound.
+  tree.lights.forEach((l, i) => {
+    const lv = level[(i * 17) % BANDS];
+    const x = X(l.x, tierSx[l.tier]), y = Y(l.y);
+    glow(i % 3 ? 'white' : 'gold', x, y, (22 + lv * 64) * k, 0.35 + lv * 0.9);
+    g.fillStyle = `rgba(255, 246, 220, ${0.45 + lv * 0.55})`;
+    g.beginPath(); g.arc(x, y, (2.2 + lv * 1.6) * k, 0, 6.283); g.fill();
+  });
+
+  // Baubles hang from their loop and swing a little more when the music is loud.
+  tree.baubles.forEach((b, i) => {
+    const c = tree.baubleColors[i % tree.baubleColors.length], im = tree.baubleImg[c];
+    if (!ready(im)) return;
+    const lv = level[(i * 11 + 5) % BANDS], size = 56 * k;
+    const x = X(b.x, tierSx[b.tier]), y = Y(b.y) - size * 0.09;
+    glow(BAUBLE_GLOW[c], x, y + size * 0.5, size * (1.2 + lv * 1.4), lv * 0.55);
+    g.save();
+    g.translate(x, y);
+    g.rotate(Math.sin(t * 1.3 + i * 2.1) * (0.03 + energy * 0.12));
+    g.drawImage(im, -size / 2, 0, size, size);
+    g.restore();
+  });
+
+  // Star
+  if (ready(tree.starImg)) {
+    const s = tree.star, grow = 1 + bass * 0.14 + pulse * 0.12;
+    const sx = X(s.x + s.w / 2), sy = Y(s.y + s.h / 2), w = s.w * k * grow, h = s.h * k * grow;
+    glow('gold', sx, sy, (90 + bass * 170 + pulse * 140) * k, 0.45 + bass * 0.6 + pulse * 0.4);
+    g.drawImage(tree.starImg, sx - w / 2, sy - h / 2, w, h);
   }
-  // star: grows and flashes with the bass
-  const sy = yt - step * 0.9, sr = (26 + bass * 12 + pulse * 10) * S;
-  glow('gold', cx, sy, (120 + bass * 200 + pulse * 120) * S, 0.5 + bass * 0.6 + pulse * 0.4);
-  g.fillStyle = C.gold;
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5 + Math.sin(t * 0.8) * 0.06;
-    const rr = i % 2 ? sr * 0.45 : sr;
-    g.lineTo(cx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
-  }
-  g.closePath(); g.fill();
 }
 
-// --- Snowflake: six arms; each pair of side branches is a slice of the sound.
+// --- Snowflake: six arms built from an ice-crystal rod rendered in Blender
+// (blender/snowflake.py). Each pair of side branches grows with its slice of the sound.
+const rodImg = picture('flake/rod.png'), plateImg = picture('flake/plate.png');
+// Where the rod sits in its 512 x 64 picture: flat end, start of the point, tip.
+const ROD = { start: 6, body: 40, tipStart: 440, end: 507, thick: 37, h: 64 };
+
+function rod(x, y, ang, len, thick) {
+  // Stretch only the middle of the rod, so the flat end and the point keep their shape.
+  const sc = thick / ROD.thick, h = ROD.h * sc;
+  const left = (ROD.body - ROD.start) * sc, tip = (ROD.end - ROD.tipStart) * sc;
+  const mid = Math.max(0, len - left - tip);
+  g.save();
+  g.translate(x, y); g.rotate(ang);
+  g.drawImage(rodImg, ROD.start, 0, ROD.body - ROD.start, ROD.h, 0, -h / 2, left, h);
+  g.drawImage(rodImg, ROD.body, 0, ROD.tipStart - ROD.body, ROD.h, left, -h / 2, mid, h);
+  g.drawImage(rodImg, ROD.tipStart, 0, ROD.end - ROD.tipStart, ROD.h, left + mid, -h / 2, tip, h);
+  g.restore();
+}
+
 let spin = 0;
 function drawFlake(dt) {
   spin += dt * (0.05 + energy * 0.25);
+  if (!ready(rodImg) || !ready(plateImg)) return;
   const cx = W / 2, cy = H * 0.45;
-  const R = Math.min(W, H) * 0.33 * (1 + bass * 0.08 + pulse * 0.05);
-  const B = 7;
-  glow('blue', cx, cy, R * 2.6, 0.18 + energy * 0.5 + pulse * 0.2);
-  const passes = [{ lw: 11, col: 'rgba(120,190,255,0.16)' }, { lw: 3.2, col: '#e6f5ff' }];
-  g.lineCap = 'round';
-  for (const p of passes) {
-    g.strokeStyle = p.col; g.lineWidth = p.lw * S;
-    g.beginPath();
-    for (let a = 0; a < 6; a++) {
-      const ang = spin + a * Math.PI / 3, ca = Math.cos(ang), sa = Math.sin(ang);
-      const len = R * (0.62 + 0.38 * band(0, 0.25));
-      g.moveTo(cx, cy); g.lineTo(cx + ca * len, cy + sa * len);
-      for (let b = 0; b < B; b++) {
-        const pos = (b + 1) / (B + 1) * len;
-        const lv = band(b / B, (b + 1) / B);
-        const bl = R * 0.34 * (1 - (b + 1) / (B + 1) * 0.65) * (0.2 + 0.8 * lv);
-        const bx = cx + ca * pos, by = cy + sa * pos;
-        for (const side of [-1, 1]) {
-          const ba = ang + side * Math.PI / 3;
-          g.moveTo(bx, by); g.lineTo(bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl);
-        }
-      }
-    }
-    g.stroke();
-  }
-  // glowing tips
+  const R = Math.min(W, H) * 0.34 * (1 + bass * 0.08 + pulse * 0.05);
+  const B = 6, armLen = R * (0.62 + 0.38 * band(0, 0.25));
+  const thick = R * 0.05;
+  glow('blue', cx, cy, R * 2.6, 0.16 + energy * 0.45 + pulse * 0.2);
   for (let a = 0; a < 6; a++) {
-    const ang = spin + a * Math.PI / 3, len = R * (0.62 + 0.38 * band(0, 0.25));
-    glow('white', cx + Math.cos(ang) * len, cy + Math.sin(ang) * len, (30 + pulse * 60 + bass * 40) * S, 0.6 + pulse * 0.4);
+    const ang = spin + a * Math.PI / 3, ca = Math.cos(ang), sa = Math.sin(ang);
+    for (let b = 0; b < B; b++) {
+      const pos = (b + 1.9) / (B + 1.6) * armLen;
+      const lv = band(b / B, (b + 1) / B);
+      const bl = R * 0.36 * (1 - (b + 1) / (B + 1) * 0.6) * (0.25 + 0.75 * lv);
+      for (const side of [-1, 1]) rod(cx + ca * pos, cy + sa * pos, ang + side * Math.PI / 3, bl, thick * 0.62);
+    }
+    rod(cx, cy, ang, armLen, thick);
+    glow('white', cx + ca * armLen, cy + sa * armLen, R * (0.1 + pulse * 0.2 + bass * 0.12), 0.5 + pulse * 0.4);
   }
-  g.fillStyle = '#e6f5ff';
-  g.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = spin + i * Math.PI / 3, r = R * 0.08;
-    g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  }
-  g.closePath(); g.fill();
+  const ps = R * 0.3;
+  g.save();
+  g.translate(cx, cy); g.rotate(spin);
+  g.drawImage(plateImg, -ps / 2, -ps / 2, ps, ps);
+  g.restore();
 }
 
 // ---------- Loop ----------

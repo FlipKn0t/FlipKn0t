@@ -131,11 +131,19 @@ beat) and **Snowflake**. Snow falls faster as the music gets louder.
   tab audio*, or pick *Entire screen* and turn on *Also share system audio* (Chrome or Edge on
   Windows). Sharing a single tab works in Chrome and Edge on any system.
 - **Use microphone** hears any speaker in the room, and works in every browser.
-- The bulbs in **Lights** are C9 bulbs modelled and rendered in Blender by
-  [`christmas/blender/bulbs.py`](christmas/blender/bulbs.py), which writes a lit and an unlit
-  image per color into `christmas/bulbs/`. To change them, edit the script and run
-  `pip install bpy && python christmas/blender/bulbs.py` (Python 3.13), or
-  `blender -b -P christmas/blender/bulbs.py`.
+- All three scenes are built from pictures modelled and rendered in Blender, with scripts in
+  [`christmas/blender/`](christmas/blender/):
+  - `bulbs.py`: C9 bulbs, lit and unlit, in five colors (`christmas/bulbs/`).
+  - `tree.py`: a frosted fir, rendered one tier at a time so each tier can widen with the
+    music, plus a gold star, glass baubles, and where the baubles and mini lights sit
+    (`christmas/tree/`, `tree.json`).
+  - `snowflake.py`: an ice-crystal rod and a hexagonal ice plate that the page assembles
+    into the snowflake (`christmas/flake/`).
+
+  To change one, edit its script and run `pip install bpy && python christmas/blender/<script>.py`
+  (Python 3.13), or `blender -b -P christmas/blender/<script>.py`. Then raise `VER` in
+  `christmas/app.js` and the `?v=` numbers in `christmas/index.html`, so browsers fetch the
+  new files instead of using cached ones.
 - Keys: `1` `2` `3` switch scenes, `F` or a double-click toggles full screen. The controls
   and the cursor hide when the mouse is still.
 
