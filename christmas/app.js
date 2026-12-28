@@ -243,7 +243,7 @@ const bulbImg = {};
 for (const c of BULB_SET) {
   for (const st of ['on', 'off']) {
     const im = new Image();
-    im.src = `bulbs/${c}-${st}.png?v=4`;
+    im.src = `bulbs/${c}-${st}.png?v=5`;
     bulbImg[`${c}-${st}`] = im;
   }
 }
@@ -299,7 +299,7 @@ function drawLights(t) {
 
 // Pictures rendered in Blender (see blender/). VER changes with each release so browsers
 // fetch new ones instead of reusing cached copies.
-const VER = 4;
+const VER = 5;
 function picture(src) {
   const im = new Image();
   im.src = `${src}?v=${VER}`;
@@ -387,31 +387,70 @@ function rod(x, y, ang, len, thick) {
   g.restore();
 }
 
-let spin = 0;
-function drawFlake(dt) {
-  spin += dt * (0.05 + energy * 0.25);
-  if (!ready(rodImg) || !ready(plateImg)) return;
-  const cx = W / 2, cy = H * 0.45;
-  const R = Math.min(W, H) * 0.34 * (1 + bass * 0.08 + pulse * 0.05);
-  const B = 6, armLen = R * (0.62 + 0.38 * band(0, 0.25));
+// One ice snowflake. `shift` moves which slice of the sound drives which branch, so no two
+// flakes move alike; `opacity` lets the small, far-away ones sit back.
+function crystal(cx, cy, R, ang0, { branches = 6, shift = 0, opacity = 1, tips = false, haze = 1 } = {}) {
+  const B = branches, armLen = R * (0.62 + 0.38 * band(shift % 1, shift % 1 + 0.25 > 1 ? 1 : shift % 1 + 0.25));
   const thick = R * 0.05;
-  glow('blue', cx, cy, R * 2.6, 0.16 + energy * 0.45 + pulse * 0.2);
+  glow('blue', cx, cy, R * 2.6, (0.16 + energy * 0.45 + pulse * 0.2) * haze);
+  g.globalAlpha = opacity;
   for (let a = 0; a < 6; a++) {
-    const ang = spin + a * Math.PI / 3, ca = Math.cos(ang), sa = Math.sin(ang);
+    const ang = ang0 + a * Math.PI / 3, ca = Math.cos(ang), sa = Math.sin(ang);
     for (let b = 0; b < B; b++) {
       const pos = (b + 1.9) / (B + 1.6) * armLen;
-      const lv = band(b / B, (b + 1) / B);
+      const f0 = (b / B + shift) % 1;
+      const lv = band(f0, Math.min(1, f0 + 1 / B));
       const bl = R * 0.36 * (1 - (b + 1) / (B + 1) * 0.6) * (0.25 + 0.75 * lv);
       for (const side of [-1, 1]) rod(cx + ca * pos, cy + sa * pos, ang + side * Math.PI / 3, bl, thick * 0.62);
     }
     rod(cx, cy, ang, armLen, thick);
-    glow('white', cx + ca * armLen, cy + sa * armLen, R * (0.1 + pulse * 0.2 + bass * 0.12), 0.5 + pulse * 0.4);
   }
   const ps = R * 0.3;
   g.save();
-  g.translate(cx, cy); g.rotate(spin);
+  g.translate(cx, cy); g.rotate(ang0);
   g.drawImage(plateImg, -ps / 2, -ps / 2, ps, ps);
   g.restore();
+  g.globalAlpha = 1;
+  if (tips) {
+    for (let a = 0; a < 6; a++) {
+      const ang = ang0 + a * Math.PI / 3;
+      glow('white', cx + Math.cos(ang) * armLen, cy + Math.sin(ang) * armLen,
+        R * (0.1 + pulse * 0.2 + bass * 0.12), 0.5 + pulse * 0.4);
+    }
+  }
+}
+
+// Smaller snowflakes drifting down behind the big one. Positions are shares of the screen,
+// so they survive a resize. Sorted small to large: the smallest are furthest back.
+const minis = Array.from({ length: 11 }, (_, i) => ({
+  x: Math.random(), y: Math.random(),
+  size: 0.045 + Math.random() * 0.085,
+  ang: Math.random() * 6.28,
+  turn: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.15),
+  fall: 0.012 + Math.random() * 0.02,
+  sway: Math.random() * 6.28,
+  shift: (i * 0.37) % 1,
+})).sort((p, q) => p.size - q.size);
+
+let spin = 0;
+function drawFlake(dt, t) {
+  spin += dt * (0.05 + energy * 0.25);
+  if (!ready(rodImg) || !ready(plateImg)) return;
+  const m = Math.min(W, H), beat = 1 + bass * 0.08 + pulse * 0.05;
+
+  for (const f of minis) {
+    // Bigger (nearer) flakes fall faster; loud music speeds them all up.
+    f.y += f.fall * (0.6 + f.size * 6) * (1 + energy * 1.5) * dt;
+    f.ang += f.turn * (1 + energy * 2) * dt;
+    const R = m * f.size * beat;
+    if (f.y * H - R > H) { f.y = -R / H; f.x = Math.random(); }
+    const x = f.x * W + Math.sin(t * 0.3 + f.sway) * m * 0.03;
+    crystal(x, f.y * H, R, f.ang, {
+      branches: 4, shift: f.shift, opacity: 0.45 + f.size * 4, haze: 0.35,
+    });
+  }
+
+  crystal(W / 2, H * 0.44, m * 0.43 * beat, spin, { tips: true });
 }
 
 // ---------- Loop ----------
@@ -421,7 +460,7 @@ function frame(now) {
   last = now;
   if (analyser) analyse(dt); else idle(dt);
   drawSky(t);
-  if (mode === 'flake') { drawFlake(dt); drawGround(); }
+  if (mode === 'flake') drawFlake(dt, t); // open sky, no snowy ground
   else if (mode === 'tree') { drawGround(); drawTree(t); }
   else drawLights(t); // no snowy ground here: the lights hang in the open sky
   drawSnow(dt, t);
